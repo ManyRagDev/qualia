@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "DM Sans", "Inter", sans-serif;
+  --font-sans: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  
+  --color-brand-blue: #3B82F6;
+  --color-brand-dark: #131313;
+  --color-brand-paper: #F5F5F5;
+}
+

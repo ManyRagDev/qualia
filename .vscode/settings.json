@@ -1,0 +1,4 @@
+{
+  "typescript.tsdk": "qualai-app/node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true
+}

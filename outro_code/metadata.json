@@ -1,0 +1,6 @@
+{
+  "name": "QualAI",
+  "description": "Descubra a melhor inteligência artificial para qualquer tarefa em segundos com nosso motor de decisão inteligente.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

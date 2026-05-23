@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* ===== QualAI Design System ===== */
+
+@theme {
+  --font-display: "DM Sans", "Inter", sans-serif;
+  --font-sans: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  
+  --color-brand-blue: #3B82F6;
+  --color-brand-dark: #020817;
+  --color-brand-paper: #F5F5F5;
+}
+
+/* ===== Cinematic Background Animation (from code01_gemini) ===== */
+
+@keyframes satelliteOrbit {
+  0% { transform: scale(1.35) translate(8%, 3%); }
+  100% { transform: scale(1.35) translate(-8%, -3%); }
+}
+
+.cinematic-bg {
+  animation: satelliteOrbit 240s linear infinite alternate;
+  will-change: transform;
+}
+
+/* ===== Neobrutalist Utility Classes (from code01_gemini) ===== */
+
+.neo-shadow {
+  box-shadow: 6px 6px 0px 0px #000000;
+}
+.neo-shadow-sm {
+  box-shadow: 4px 4px 0px 0px #000000;
+}
+.neo-shadow-lg {
+  box-shadow: 8px 8px 0px 0px #000000;
+}
+.neo-button-hover {
+  transition: all 0.1s ease-in-out;
+}
+.neo-button-hover:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 4px 4px 0px 0px #000000;
+}
+.neo-button-hover:active {
+  transform: translate(6px, 6px);
+  box-shadow: 0px 0px 0px 0px #000000;
+}
+
+/* ===== Scrollbar Styling ===== */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #020817;
+}
+::-webkit-scrollbar-thumb {
+  background: #3B82F6;
+  border: 2px solid #000000;
+}
+
+/* ===== Selection ===== */
+
+::selection {
+  background: #3B82F6;
+  color: #ffffff;
+}
