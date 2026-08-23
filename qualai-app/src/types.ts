@@ -36,4 +36,6 @@ export interface RecommendationResponse {
   }[];
   customExplanation: string;
   geminiEnhanced: boolean;
+  matchEspecifico?: boolean;
 }
+

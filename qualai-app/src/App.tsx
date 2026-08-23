@@ -23,9 +23,104 @@ import {
   FileText
 } from "lucide-react";
 import Header from "./components/Header";
+import LegalPage from "./components/LegalPage";
 import { AITool, RecommendationResponse } from "./types";
 
 export default function App() {
+  // Simple SPA routing states
+  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const navigateTo = (path: string) => {
+    window.history.pushState({}, "", path);
+    setCurrentPath(path);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Lead Capture State
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadSubmitted, setLeadSubmitted] = useState(false);
+  const [leadLoading, setLeadLoading] = useState(false);
+
+  const handleLeadSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!leadEmail) return;
+    setLeadLoading(true);
+    try {
+      const res = await fetch("/api/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: leadEmail, query: query })
+      });
+      if (res.ok) {
+        setLeadSubmitted(true);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLeadLoading(false);
+    }
+  };
+
+  const shareOnWhatsApp = (toolName: string) => {
+    const text = `Descobri que a melhor IA para a minha tarefa de "${query}" é o ${toolName} usando o QualAI! Faça seu diagnóstico gratuito também em: ${window.location.origin}`;
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
+  };
+
+  const LeadCaptureCard = () => {
+    const searchTopic = query ? `IA de "${query}"` : "esta IA específica";
+    
+    return (
+      <div className={`bg-yellow-400 text-black border-[4px] border-black p-6 flex flex-col justify-between relative select-none rounded-none
+        ${neoShadows ? "neo-shadow-lg" : "shadow-lg"}
+      `}>
+        <div className="font-mono">
+          <span className="bg-black text-white text-[10px] px-2 py-1 font-bold tracking-widest uppercase inline-block mb-3">
+            🥗 CURADORIA DO AMANHÃ
+          </span>
+          <h3 className="font-display text-lg font-extrabold uppercase leading-tight mb-2">
+            Quer a IA Perfeita para isso?
+          </h3>
+          <p className="text-xs text-zinc-900 font-sans font-semibold mb-4 leading-relaxed font-bold">
+            Identificamos que você precisa de uma {searchTopic} no Brasil. Já estamos mapeando e testando as melhores opções de nicho com programas de afiliados ativos!
+          </p>
+        </div>
+
+        {leadSubmitted ? (
+          <div className="bg-black text-green-400 border-2 border-black p-3 font-mono text-xs font-bold text-center">
+            ✓ E-mail salvo! Notificaremos você em breve.
+          </div>
+        ) : (
+          <form onSubmit={handleLeadSubmit} className="space-y-2 mt-2">
+            <input
+              type="email"
+              required
+              value={leadEmail}
+              onChange={(e) => setLeadEmail(e.target.value)}
+              placeholder="Seu melhor e-mail profissional..."
+              className="w-full bg-white text-black border-2 border-black px-3 py-2 text-xs font-mono placeholder:text-zinc-500 focus:outline-none focus:bg-zinc-50"
+              disabled={leadLoading}
+            />
+            <button
+              type="submit"
+              disabled={leadLoading}
+              className="w-full bg-black text-white hover:bg-zinc-800 font-mono font-bold uppercase text-xs py-2 px-4 border-2 border-black transition-all cursor-pointer text-center font-bold"
+            >
+              {leadLoading ? "Cadastrando..." : "Avisar-me ao homologar!"}
+            </button>
+          </form>
+        )}
+      </div>
+    );
+  };
+
   // Application UI states
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"search" | "catalog">("search");
@@ -234,8 +329,19 @@ export default function App() {
         {/* Outer Grid alignment */}
         <main className="flex-grow w-full max-w-7xl mx-auto px-4 md:px-12 py-6 flex flex-col items-center">
 
+          {/* ===== Legal Page view ===== */}
+          {currentPath === "/termos" && (
+            <LegalPage type="termos" onBack={() => navigateTo("/")} neoShadows={neoShadows} />
+          )}
+          {currentPath === "/privacidade" && (
+            <LegalPage type="privacidade" onBack={() => navigateTo("/")} neoShadows={neoShadows} />
+          )}
+          {currentPath === "/sobre" && (
+            <LegalPage type="sobre" onBack={() => navigateTo("/")} neoShadows={neoShadows} />
+          )}
+
           {/* ===== Main Search Panel View (Landing Page) ===== */}
-          {!hasSearched && !showDiagnostic ? (
+          {currentPath === "/" && !hasSearched && !showDiagnostic ? (
             <div className="w-full max-w-4xl mx-auto flex flex-col items-center justify-center my-auto py-12 text-center">
 
               {/* Punchy Neobrutalist Title */}
@@ -556,7 +662,7 @@ export default function App() {
           ) : null}
 
           {/* ===== Results Section ===== */}
-          {hasSearched && !showDiagnostic && (
+          {currentPath === "/" && hasSearched && !showDiagnostic && (
             <div className="w-full">
 
               {/* Core Navigation Board Header */}
@@ -750,20 +856,36 @@ export default function App() {
                                 {tool.priceModel === "Paid" ? "Apenas plano pago" : "Uso grátis disponível"}
                               </span>
 
-                              <a
-                                href={tool.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="bg-[#e2e2e2] text-black hover:bg-brand-blue hover:text-[#e2e2e2] font-black uppercase text-xs py-2 px-3.5 border-2 border-black tracking-tight inline-flex items-center gap-1.5 transition-all neo-shadow-sm active:shadow-none hover:translate-y-[-1px]"
-                              >
-                                <span>Acessar IA</span>
-                                <ExternalLink className="w-3.5 h-3.5" />
-                              </a>
-                            </div>
+                              <div className="flex items-center">
+                                {/* Share on WhatsApp Button */}
+                                <button
+                                  onClick={() => shareOnWhatsApp(tool.name)}
+                                  className="mr-2 bg-[#F5F5F5] text-black hover:bg-green-500 hover:text-white border-2 border-black p-2 cursor-pointer transition-all active:translate-y-1"
+                                  title="Compartilhar no WhatsApp"
+                                >
+                                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.457L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.859-4.42 9.863-9.864.002-2.637-1.019-5.117-2.875-6.976C16.606 1.83 14.135.8 11.5.8 6.062.8 1.642 5.22 1.638 10.663c-.001 1.67.45 3.298 1.306 4.7l-.986 3.6 3.692-.97z" />
+                                  </svg>
+                                </button>
 
+                                <a
+                                  href={tool.link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="bg-[#e2e2e2] text-black hover:bg-brand-blue hover:text-[#e2e2e2] font-black uppercase text-xs py-2 px-3.5 border-2 border-black tracking-tight inline-flex items-center gap-1.5 transition-all neo-shadow-sm active:shadow-none hover:translate-y-[-1px]"
+                                >
+                                  <span>Acessar IA</span>
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                              </div>
+                            </div>
                           </div>
                         );
                       })}
+                      {/* Integrated Demand Lead Capture Card inside results grid if matchEspecifico is false */}
+                      {recommendations.matchEspecifico === false && (
+                        <LeadCaptureCard />
+                      )}
                     </div>
                   ) : (
                     <div className="w-full bg-[#1e1e1e] border-4 border-black p-8 text-center font-mono my-8">
@@ -887,20 +1009,38 @@ export default function App() {
         {/* ===== Footer (from code01_gemini style) ===== */}
         <footer className="relative z-10 w-full text-center pb-8 font-['JetBrains_Mono'] text-xs tracking-wider text-[#c6c6cd] max-w-7xl mx-auto px-4 md:px-12">
           <div className="flex flex-wrap justify-center gap-4">
-            <span>© 2024 QualAI</span>
+            <span>© 2026 QualAI</span>
             <span className="hidden md:inline">—</span>
-            <span>Motor de Decisão</span>
+            <button
+              onClick={() => navigateTo("/sobre")}
+              className="hover:text-white underline decoration-2 underline-offset-4 cursor-pointer"
+            >
+              Sobre o QualAI
+            </button>
+            <span className="hidden md:inline">—</span>
             <button
               onClick={() => {
                 setShowDiagnostic(true);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="hover:text-white underline decoration-2 underline-offset-4"
+              className="hover:text-white underline decoration-2 underline-offset-4 cursor-pointer"
             >
               Diagnóstico
             </button>
-            <a href="#" className="hover:text-white underline decoration-2 underline-offset-4">Termos</a>
-            <a href="#" className="hover:text-white underline decoration-2 underline-offset-4">Privacidade</a>
+            <span className="hidden md:inline">—</span>
+            <button
+              onClick={() => navigateTo("/termos")}
+              className="hover:text-white underline decoration-2 underline-offset-4 cursor-pointer"
+            >
+              Termos
+            </button>
+            <span className="hidden md:inline">—</span>
+            <button
+              onClick={() => navigateTo("/privacidade")}
+              className="hover:text-white underline decoration-2 underline-offset-4 cursor-pointer"
+            >
+              Privacidade
+            </button>
           </div>
         </footer>
 

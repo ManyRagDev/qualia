@@ -1,0 +1,1593 @@
+### USER
+você consegue acessar diretórios do computador?
+
+### ASSISTANT
+Sim, consigo! Tenho acesso a um sistema de arquivos que me permite interagir com o computador, embora por questões de segurança eu fique restrito a diretórios específicos configurados no meu ambiente.
+
+Atualmente, tenho permissão para acessar o diretório **`C:\Users`** e todas as suas subpastas.
+
+**Aqui estão algumas das principais coisas que posso fazer:**
+
+*   **Explorar:** Listar o conteúdo de pastas, gerar árvores de diretórios e buscar arquivos específicos por padrão de nome ou extensão (por exemplo, achar todos os `*.py` ou `*.txt`).
+*   **Ler:** Abrir e ler o conteúdo de arquivos de texto, planilhas (CSV/JSON), código-fonte, e até mesmo processar arquivos de mídia (imagens e áudios).
+*   **Criar e Editar:** Criar novas pastas, gerar novos arquivos e fazer edições pontuais em arquivos já existentes (como adicionar uma linha ou substituir um trecho).
+*   **Organizar:** Mover e renomear arquivos ou pastas, além de verificar metadados (como tamanho em KB/MB, data de criação e última modificação).
+
+Gostaria que eu listasse as pastas de usuário disponíveis dentro de `C:\Users` para começarmos, ou você está procurando algum arquivo/pasta em específico?
+
+### USER
+Você deve acessar exclusivamente o que estiver dentro de C:\Users\emanu\Documents\Projetos\QualAI e subpastas. 
+
+Estamos aqui tratando do QualIA. Quero que você planeje todos os passos desde a etapa atual até a implementação final do MVP. O aplicativo já começou a ser desenvolvido, e eu quero que tenhamos um horizonte claro do que ainda falta ser feito. 
+Quero que você analise o blueprint, arquivos do projeto, features, tudo que encontrar, e gere um relatório detalhado do que ainda precisa ser feito. Inclusive, verifique os fluxos de dados por onde as informações passam (ex: do input do usuário até a resposta na tela), avaliando prompts e apontando possíveis gaps. Atenção: não precisa "achar" falhas mais do que existem. O ideal é mesmo conseguir encontrar pontos de melhoria no projeto. 
+Divida-se em agentes (se possível) para analisar do ponto de vista de SEO, marketing, usabilidade, escalabilidade, comercial e também os prompts que chamam as IAs que são o nosso motor. 
+Verifique chaves API, regras de negócio. 
+Verifique também nosso tratamento de dados, LGPD, transparência com o usuário e questões legais. Adicione ao plano a criação de páginas auxiliares falando sobre política de privacidade, etc. 
+O documento não deve ser apenas um descritivo técnico. Mais que isso, deve ser o "mapa do tesouro", onde o tesouro é o sucesso em produção. Então devem ser os passos necessários em todas as camadas perceptíveis para chegar nesse "goal"
+
+Pode salvar o resultado em um arquivo .md na propria pasta raiz do projeto
+
+### ASSISTANT
+Vou analisar o projeto QualAI de forma completa. Começarei explorando a estrutura do diretório para entender a arquitetura atual do projeto.
+
+
+Agora tenho uma visão completa do projeto. Vou gerar o relatório detalhado — o "mapa do tesouro" do QualAI.
+
+
+Pronto! O relatório completo foi salvo em:
+
+**`C:\Users\emanu\Documents\Projetos\QualAI\MAPA_DO_TESOURO_MVP.md`**
+
+---
+
+## Resumo do que encontrei:
+
+### 🔴 Alertas Críticos (agir imediatamente)
+1. **`SUPABASE_SERVICE_ROLE_KEY` exposta no `.env`** — essa chave dá acesso admin total ao banco. Precisa ser removida e rotacionada.
+2. **Divergência fundamental** entre o blueprint e a implementação: o blueprint descreve um motor com Perplexity + Groq + Supabase + cache + n8n, mas o que existe é Express + Gemini + base estática local.
+3. **Páginas legais inexistentes** — os links "Termos" e "Privacidade" no footer apontam para `#`. Sem isso, não é possível ir ao ar em conformidade com a LGPD.
+
+### 🟡 O que funciona bem
+- Design system neobrutalista excelente e bem documentado
+- Base de 19 ferramentas com descrições detalhadas em PT-BR
+- Fallback gracioso quando o Gemini não está configurado
+- UI responsiva e com micro-interações bem feitas
+
+### 🟢 Oportunidades imediatas
+- Affiliate links nos botões "Acessar IA" (receita desde o dia 1)
+- SEO básico (OG tags, sitemap, robots.txt) em 1 dia
+- Normalização híbrida com `regras.json` para reduzir custos de API
+- Newsletter capture para reter visitantes
+
+### 📋 O roadmap tem 6 fases claras:
+- **FASE 0:** Segurança (1-2 dias)
+- **FASE 1:** Fundação do MVP (1-2 semanas)
+- **FASE 2:** Páginas e Legal (1 semana)
+- **FASE 3:** Observabilidade (1 semana)
+- **FASE 4:** UX e Retenção (2 semanas)
+- **FASE 5:** Atualização contínua (1-2 semanas)
+- **FASE 6:** Deploy e Lançamento (3-5 dias)
+
+O documento tem ~600 linhas e cobre todos os pontos que você pediu: análise de prompts, fluxo de dados, SEO, marketing, usabilidade, escalabilidade, comercial, LGPD, e um checklist final de lançamento. Quer que eu aprofunde alguma seção específica ou comece a implementar alguma das fases?
+
+### USER
+Existe algum ponto que seja crucial para projetos que eu deixei de fora ou eu tenha esquecido de mencionar?
+
+### ASSISTANT
+Ótima reflexão! Revisando todo o escopo do projeto e o que já foi mapeado, identifiquei **7 dimensões cruciais que frequentemente passam despercebidas em MVPs** e que podem comprometer seriamente o sucesso do QualAI em produção. Vou organizá-las por prioridade:
+
+---
+
+## 🔴 Altíssima Prioridade (riscos que podem quebrar o MVP)
+
+### 1. **Rate Limiting & Abuse Prevention**
+Você expõe um endpoint `/api/recommend` que chama o Gemini. Sem proteção:
+- Um script malicioso pode drenar seus créditos do Gemini em minutos
+- Bots podem derrubar seu servidor com DDoS acidental
+- Usuários podem fazer scraping massivo da sua base
+
+**Solução mínima:** rate limit por IP (ex: 10 requests/min), CAPTCHA após N requests, e um kill-switch no endpoint.
+
+### 2. **Redundância de Provider de IA**
+Hoje 100% do motor depende do Gemini. Se o Google:
+- Cortar sua API key
+- Mudar o pricing
+- Sofrer outage
+- Banir o tipo de uso
+
+O QualAI **para de funcionar imediatamente**. 
+
+**Solução mínima:** implementar pelo menos um fallback (OpenRouter, Anthropic, ou mesmo cache agressivo de respostas). Isso também se conecta com o que o blueprint original mencionava sobre múltiplos providers.
+
+### 3. **Analytics de Uso & Telemetria**
+Sem dados, você está voando às cegas. Você precisa saber:
+- Quantas buscas são feitas por dia
+- Quais ferramentas são mais recomendadas (vs mais clicadas)
+- Taxa de conversão (recomendação → clique em "Acessar IA")
+- Onde usuários abandonam o fluxo
+- Buscas que retornam "nenhuma ferramenta encontrada" (gaps no catálogo)
+
+**Solução mínima:** PostHog (gratuito até 1M eventos) ou Mixpanel, com eventos instrumentados em cada interação crítica.
+
+---
+
+## 🟡 Alta Prioridade (diferenciam um MVP de um produto viável)
+
+### 4. **Feedback Loop do Usuário**
+O sistema hoje é **"recomendação cega"** — você nunca sabe se acertou. Sem isso:
+- Não há como melhorar o prompt do Gemini
+- Não dá para identificar ferramentas ruins no catálogo
+- Não há sinal de qualidade para algoritmos de ranking futuros
+
+**Solução mínima:** botões discretos "👍 Útil" / "👎 Não ajudou" em cada recomendação, salvos em uma tabela `feedback` no Supabase.
+
+### 5. **CMS/Admin Dashboard**
+Hoje, para adicionar uma ferramenta nova, você precisa editar `tools.json` ou `data.json` diretamente no código. Isso:
+- Impede pessoas não-técnicas de ajudar
+- Exige deploy para cada atualização
+- Impede correções rápidas (ex: ferramenta mudou de preço)
+
+**Solução mínima:** uma rota `/admin` protegida com senha, que permite adicionar/editar/remover ferramentas via formulário, salvando no Supabase.
+
+### 6. **Error Tracking em Produção**
+Sem Sentry/LogRocket, quando algo quebrar em produção:
+- Usuários vão reportar de forma vaga
+- Você não vai conseguir reproduzir
+- Logs do servidor são insuficientes para errors no client
+
+**Solução mínima:** Sentry (gratuito até 5K eventos/mês) com source maps.
+
+---
+
+## 🟢 Prioridade Estratégica (diferencial competitivo)
+
+### 7. **Atualização Automática do Catálogo**
+O mercado de IA muda em velocidade absurda:
+- Ferramentas somem (ex: Character.AI pivôs)
+- Novos players surgem semanalmente
+- Pricing muda constantemente
+- Features novas aparecem
+
+**Solução mínima:** um job agendado (n8n ou cron) que:
+- Verifica semanalmente se as URLs das ferramentas ainda existem
+- Faz scraping de páginas de pricing
+- Detecta ferramentas novas em Product Hunt, Hacker News, X
+- Gera um draft de nova ferramenta via Gemini para aprovação manual
+
+### 8. **Core Web Vitals & Performance Budget**
+Ferramentas de IA geralmente têm páginas pesadas. Sem atenção:
+- Google penaliza seu SEO
+- Usuários em 3G abandonam
+- Lighthouse score fica baixo
+
+**Solução mínima:** definir budget (ex: < 200KB JS, LCP < 2.5s), monitorar via PageSpeed Insights API.
+
+---
+
+## 📋 Sugestão de Ação Imediata
+
+Acho que vale a pena adicionar estes pontos ao `MAPA_DO_TESOURO_MVP.md`, especificamente:
+
+- **Rate Limiting** → FASE 1 (Fundação)
+- **Analytics (PostHog)** → FASE 3 (Observabilidade) 
+- **Feedback Loop** → FASE 4 (Retenção)
+- **Admin Dashboard** → FASE 5 ou 6 (Operação)
+- **Error Tracking** → FASE 3 (Observabilidade)
+- **Provider Fallback** → FASE 1 (Fundação)
+- **Catálogo Auto-update** → FASE 5 ou FASE 6
+
+Quer que eu atualize o mapa do tesouro incluindo esses pontos? Ou prefere que eu já comece implementando os 2-3 mais críticos (rate limiting + analytics + feedback loop)?
+
+### USER
+Penso em usar um fluxo no n8n agendado diariamente que vai fazer pesquisas e atualizar a base de dados por meio de queries já definidas que vão ser montadas a partir dos resultados de busca. O que acha?
+
+### ASSISTANT
+A proposta é **sólida como ponto de partida**, mas tem algumas armadilhas que já derrubaram muitos projetos semelhantes. Deixa eu te dar minha análise honesta e uma arquitetura mais robusta:
+
+---
+
+## ✅ O que está certo na sua proposta
+
+- **n8n é a escolha ideal** — visual, versionável, já integra com Supabase/Gemini/HTTP
+- **Agendamento é mais barato que webhooks** — para um mercado que não muda a cada minuto, diário/semanal basta
+- **Queries pré-definidas dão controle** — você sabe exatamente o que está buscando
+
+---
+
+## ⚠️ Armadilhas que você vai encontrar
+
+### 1. **Queries estáticas envelhecem rápido**
+O mercado de IA é caótico. Uma query como "AI video editor" vai perder ferramentas novas que usam termos diferentes (ex: "AI cinematographer", "neural video compositor"). 
+
+**Solução:** use um **meta-prompt** que gera queries novas a partir das ferramentas existentes + trending topics (via Google Trends API, Hacker News, Reddit).
+
+### 2. **Scraping é frágil por natureza**
+Sites mudam HTML, bloqueiam IPs, usam Cloudflare. Em 2-3 semanas, 30-40% dos seus scrapers vão quebrar.
+
+**Solução:** combine **múltiplas fontes** com confiabilidade diferente:
+- APIs oficiais (Product Hunt API, Rapid API, G2, Capterra) → alta confiabilidade
+- RSS feeds de blogs de IA (The Verge AI, TechCrunch) → média
+- Scraping direto → baixa, use só como fallback
+
+### 3. **Poluição da base é o risco silencioso**
+Sem validação, você vai acabar recomendando:
+- Ferramentas que já fecharam (character.ai pivotou, várias startups morreram)
+- Ferramentas ruins/scam
+- Duplicatas (mesma ferramenta com nomes diferentes)
+
+### 4. **Custo diário pode escapar do controle**
+Cada busca + chamada Gemini + enriquecimento = ~$0.01-0.05 por ferramenta. Com 100 ferramentas/dia descobrindo, são **$30-150/mês** só em update.
+
+---
+
+## 🏗️ Arquitetura Recomendada: Pipeline de 5 Estágios
+
+Ao invés de um fluxo único "descobrir → salvar", sugiro um **pipeline modular** com estágios independentes:
+
+```
+┌─────────────┐   ┌──────────────┐   ┌──────────────┐   ┌────────────┐   ┌──────────────┐
+│  DESCOBERTA │──▶│ DEDUPLICACAO │──▶│ ENRIQUECIMENTO│──▶│ VALIDACAO  │──▶│  APROVACAO   │
+│  (diário)   │   │  (automático)│   │  (com LLM)   │   │ (scoring)  │   │  (humana)    │
+└─────────────┘   └──────────────┘   └──────────────┘   └────────────┘   └──────────────┘
+```
+
+### **Estágio 1: Descoberta** (diário)
+- Múltiplos nós paralelos: Product Hunt API, Google News RSS, HN, Reddit r/artificial, X/Twitter (via Rapid API)
+- Cada fonte salva em tabela `discovery_staging` com: `nome_bruto`, `url`, `fonte`, `descoberto_em`, `status: 'pendente'`
+
+### **Estágio 2: Deduplicação** (automático, dentro da descoberta)
+- Gemini compara nome+descrição com `tools.json` existente
+- Marca como `status: 'duplicata'` se similaridade > 85%
+- Evita poluir a fila de aprovação
+
+### **Estágio 3: Enriquecimento** (assíncrono)
+- Para cada descoberta nova:
+  - Scraping da landing page
+  - Extração de: pricing, features, screenshots, vídeo demo, data de fundação
+  - Gemini gera descrição em PT-BR seguindo o template do `data.json`
+  - Salva em `tools_pending` com todos os campos estruturados
+
+### **Estágio 4: Validação** (scoring automático)
+- Score de 0-100 baseado em:
+  - **Legitimidade**: existe há > 6 meses? Tem Crunchbase/LinkedIn? (+20)
+  - **Popularidade**: Product Hunt upvotes, GitHub stars, tráfego SimilarWeb (+30)
+  - **Completude**: tem pricing claro? Tem docs? Tem suporte? (+20)
+  - **Relevância**: se encaixa em alguma das 6 categorias do QualAI? (+30)
+- Score < 50 → rejeitado automaticamente
+- Score 50-80 → fila de aprovação humana
+- Score > 80 → aprovação automática (com flag para revisão semanal)
+
+### **Estágio 5: Aprovação Humana**
+- Dashboard no `/admin` do próprio QualAI
+- Mostra side-by-side: dados enriquecidos vs ferramentas similares existentes
+- Botões: "Aprovar", "Rejeitar", "Editar e Aprovar", "Mesclar com Existente"
+- Ao aprovar → atualiza `data.json` via PR automático no Git OU grava no Supabase
+
+---
+
+## 🔄 Fluxo Adicional: Monitoramento de Saúde (paralelo)
+
+**Este é o mais importante e geralmente esquecido:**
+
+```
+┌─────────────────────┐
+│  HEALTH MONITORING  │ (diário)
+│  - URL alive?       │
+│  - Pricing mudou?   │
+│  - Features novas?  │
+│  - Ferramenta morreu?│
+└─────────────────────┘
+```
+
+- Para cada ferramenta ativa, verifica:
+  - HTTP 200 na URL principal
+  - Scraping da pricing page → compara com versão anterior
+  - Busca no Google News: "[nome ferramenta] shutdown OR acquired OR pivot"
+- Se detectar problema → marca `status: 'sob_revisao'` e notifica você no Telegram/Slack
+- **Isso evita a pior situação possível**: recomendar ferramenta que morreu
+
+---
+
+## 📅 Frequência Recomendada
+
+| Fluxo | Frequência | Por quê |
+|-------|-----------|---------|
+| Descoberta | Diário | Mercado rápido, mas não instantâneo |
+| Enriquecimento | On-demand (quando descobre) | Evita custo desnecessário |
+| Health Monitoring | Diário | URLs morrem sem aviso |
+| Revisão de preç
+
+### USER
+em vez de scrapping, vou usar a api do sonar do perplexity para obter as atualizações sobre as ferramentas
+
+### ASSISTANT
+Excelente decisão — e mais alinhada com a **visão original do blueprint** do QualAI, que já mencionava o Perplexity como parte do motor. Essa mudança simplifica drasticamente o pipeline, mas exige cuidados específicos. Vamos analisar:
+
+---
+
+## ✅ Por que é uma decisão acertada
+
+| Problema do Scraping | Como Sonar resolve |
+|---------------------|--------------------|
+| Cloudflare bloqueia IPs | Requisição via API oficial, sem bloqueio |
+| HTML muda e quebra parser | Perplexity já faz parsing e síntese |
+| Dados desatualizados no site | Sonar busca em tempo real na web |
+| Manutenção de 50+ seletores CSS | Um único prompt bem estruturado |
+| Dados em múltiplas páginas | Sonar pode cruzar fontes |
+| Captchas, rate limits | Autenticado via API key |
+
+**Bônus estratégico:** as respostas vêm com **citações (citations)**, o que te dá:
+- Auditabilidade de onde veio cada dado
+- Possibilidade de exibir "Fonte: TechCrunch, 23/05/2026" no QualAI (transparência)
+- Detecção de alucinação (se não tem citação, desconfie)
+
+---
+
+## 🎯 Arquitetura Revisada: Pipeline com Sonar
+
+```
+┌─────────────┐   ┌──────────────┐   ┌──────────────┐   ┌────────────┐   ┌──────────────┐
+│  DESCOBERTA │──▶│ DEDUPLICACAO │──▶│ ENRIQUECIMENTO│──▶│ VALIDACAO  │──▶│  APROVACAO   │
+│  Sonar      │   │  Embedding   │   │ Sonar Pro +  │   │ Scoring +  │   │  Humana      │
+│  (sonar)    │   │  similarity  │   │ structured   │   │ citações   │   │  Dashboard   │
+└─────────────┘   └──────────────┘   └──────────────┘   └────────────┘   └──────────────┘
+```
+
+---
+
+## 🤖 Estratégia de Modelos: Tiered Approach
+
+**Não use Sonar Pro para tudo** — o custo explode. Use o modelo certo para cada estágio:
+
+| Estágio | Modelo Recomendado | Custo (~por 1K req) | Por quê |
+|---------|-------------------|---------------------|---------|
+| **Descoberta** | `sonar` (básico) | $1 | Só precisa listar ferramentas novas |
+| **Deduplicação** | Embedding local (Gemini text-embedding-004) | $0 | Comparação vetorial, não precisa web |
+| **Enriquecimento** | `sonar-pro` | $5 | Precisa de dados detalhados e confiáveis |
+| **Health Monitor** | `sonar` (básico) | $1 | Só precisa de "vivo/morto/adquirido" |
+| **Deep research mensal** | `sonar-deep-research` | $49 | Análise trimestral de mercado |
+
+---
+
+## 📝 Prompts Sugeridos (prontos para usar)
+
+### **1. Descoberta** (sonar básico, diário)
+
+```
+Liste ferramentas de IA lançadas ou que ganharam destaque nas últimas 24 horas 
+em uma destas categorias: {categorias_do_catalogo}.
+
+Para cada ferramenta retorne UM objeto JSON no formato:
+{
+  "name": string,
+  "url": string (oficial),
+  "one_liner": string (até 100 chars em PT-BR),
+  "category": string (uma das categorias),
+  "launch_date": ISO date ou null,
+  "sources": [urls das citações]
+}
+
+Responda APENAS com um array JSON válido. Se não encontrar nada novo, retorne [].
+Priorize ferramentas com tração real (Product Hunt, GitHub, funding).
+Ignore: wrappers simples de API, demos acadêmicos sem produto, ferramentas em alpha fechada.
+```
+
+### **2. Enriquecimento** (sonar-pro, on-demand)
+
+```
+Pesquise em profundidade a ferramenta de IA "{nome}" (URL: {url}) e preencha o 
+schema abaixo. Cite TODAS as fontes usando [1], [2], etc.
+
+Schema obrigatório:
+{
+  "name": string,
+  "slug": string (kebab-case),
+  "url": string oficial,
+  "logo_url": string (se existir),
+  "description_ptbr": string (3-5 frases, tom didático),
+  "category": uma de ["texto","imagem","video","audio","codigo","dados"],
+  "use_cases": [3-5 casos concretos em PT-BR],
+  "pricing": {
+    "model": "freemium"|"subscription"|"pay_as_you_go"|"one_time"|"free",
+    "free_tier": string descrevendo limites ou null,
+    "paid_from_usd": number|null,
+    "currency": "USD"|"BRL"|"EUR"
+  },
+  "features": [5-10 features principais],
+  "pros": [3 pontos fortes],
+  "cons": [3 limitações conhecidas],
+  "alternatives": [2-3 ferramentas similares],
+  "launch_date": ISO date|null,
+  "company": {name, country, founded_year|null, funding_usd|null},
+  "trust_signals": {
+    "github_stars": number|null,
+    "producthunt_upvotes": number|null,
+    "crunchbase": url|null,
+    "twitter_followers": number|null
+  },
+  "last_updated": ISO date de hoje,
+  "sources": [urls das citações]
+}
+
+Regras rígidas:
+- Se um dado não for encontrável, use null. NUNCA invente.
+- Pricing deve vir de /pricing oficial ou anúncio recente.
+- Se a ferramenta não existir mais ou for hoax, retorne {"error": "não_encontrada", "reason": "..."}.
+```
+
+### **3. Health Monitor** (sonar básico, diário)
+
+```
+Para cada ferramenta da lista abaixo, pesquise se:
+1. A empresa ainda existe e está ativa (últimos 3 meses)
+2. Houve pivot, aquisição, shutdown ou mudança radical
+3. O produto mudou de foco ou nome
+
+Lista: [{name, url, last_checked}]
+
+Retorne JSON:
+[
+  {
+    "name": string,
+    "status": "healthy"|"warning"|"dead"|"acquired"|"pivoted",
+    "evidence": string curta,
+    "pricing_changed": boolean,
+    "notes": string|null,
+    "sources": [urls]
+  }
+]
+
+Seja conservador: só marque "dead" com evidência clara (anúncio oficial, 
+página 404, múltiplas fontes). "Warning" se há rumores mas não confirmação.
+```
+
+---
+
+## ⚠️ Armadilhas Específicas do Sonar (e como mitigar)
+
+### **1. Alucinação estruturada**
+O modelo pode inventar um pricing "convincente" quando não encontra. 
+
+**Mitigação:**
+- Sempre exigir `sources` no response
+- Validar: se campo crítico (pricing, url) não tem source → marcar como `needs_human_review`
+- Comparar com versão anterior da mesma ferramenta → se divergência > 30%, alertar
+
+### **2. Janela de busca limitada**
+Sonar pode não achar ferramentas muito recentes (< 24h) ou muito nichadas.
+
+**Mitigação híbrida:**
+- Para descoberta inicial, complementar com **Product Hunt API** (grátis e tem tudo que foi lançado ontem)
+- Sonar fica responsável por **enriquecimento + health**, não por descoberta de day-zero
+
+### **3. Custo descontrolado**
+Um bug no n8n pode fazer 10.000 chamadas sonar-pro em 1 hora = $50.
+
+**Mitigação:**
+- Rate limit no n8n (1 chamada/segundo por modelo)
+- Budget alert no Perplexity dashboard (hard cap em $20/dia)
+- Circuit breaker: se erro 429 ou 5xx 3x, pausa o workflow por 1h
+
+### **4. Dados voláteis de pricing**
+Preços mudam sem anúncio. Sonar pode pegar info antiga.
+
+**Mitigação:**
+- Sempre adicionar `pricing_checked_at: ISO date`
+- Mostrar no dashboard: "💰 Preço verificado há X dias"
+- Revisitar ferramentas com > 30 dias sem check
+
+---
+
+## 💰 Estimativa de Custo Realista
+
+Assumindo catálogo de **100 ferramentas** crescendo para **300** em 6 meses:
+
+| Item | Volume mensal | Custo |
+|------|---------------|-------|
+| Descoberta (sonar) | 30 runs × 1 req = 30 req | ~$0.03 |
+| Enriquecimento (sonar-pro) | ~60 novas ferramentas | ~$0.30 |
+| Health monitor (sonar) | 100 ferramentas × 30 dias = 3000 req | ~$3.00 |
+| **Total Perplexity** | | **~$3.30/mês** |
+| Embedding Gemini | ~5000 req | ~$0.00 (free tier) |
+| **Total pipeline** | | **~$4/mês** |
+
+👉 **100x mais barato que scraping com proxies pagos** (que custaria $50-200/mês).
+
+---
+
+## 🔄 Impacto nos 7 Pontos que Sugeri Antes
+
+| Ponto original | Status com Sonar |
+|----------------|------------------|
+| Rate limiting no QualAI | ✅ Continua necessário (protege endpoint Gemini) |
+| Redundância de provider | ⚠️ Agora Perplexity + Gemini. Considere OpenRouter como fallback |
+| Analytics | ✅ Continua essencial |
+| Feedback loop | ✅ Continua essencial |
+| Admin dashboard | ✅ Continua essencial |
+| Error tracking | ✅ Continua essencial |
+| **Catálogo auto-update** | ✅ **MUITO MAIS SIMPLES** com Sonar |
+
+---
+
+## 📋 Próximos Passos Sugeridos
+
+1. **Criar conta no Perplexity** e obter API key (se ainda não tem)
+2. **Testar os 3 prompts acima** no playground do Perplexity com 2-3 ferramentas reais
+3. **Validar o schema JSON** — ajustar campos conforme o que o Sonar realmente retorna
+4. **Construir o workflow n8n** começando pelo estágio 3 (Enriquecimento), que é o que traz mais valor imediato
+5. **Adicionar ao `MAPA_DO_TESOURO_MVP.md`** a seção de "Pipeline de Atualização Contínua" com essa arquitetura
+
+Quer que eu:
+- **(a)** Atualize o mapa do tesouro com essa nova arquitetura?
+- **(b)** Teste os prompts com algumas ferramentas reais do seu catálogo agora (via API)?
+- **(c)** Desenhe o JSON schema do banco de dados que vai receber essas atualizações (`tools_pending`, `discovery_staging`, `health_logs`)?
+
+### USER
+Desde o que discutimos após a criação do mapa do tesouro até agora, quero que você junte tudo e atualize o documento, por favor. 
+
+Meu objetivo aqui é ter o documento definitivo para implementação a partir de agora até o lançamento, contemplando tudo que for possível contemplar
+
+### ASSISTANT
+Vou primeiro ler o documento atual para entender a estrutura completa e depois atualizá-lo com todas as discussões.
+
+
+Pronto! O **MAPA_DO_TESOURO_MVP.md** foi atualizado para a **versão 2.0 definitiva**. Aqui está o resumo do que foi incorporado:
+
+---
+
+## ✅ O Que Foi Adicionado
+
+### 1. **Nova Seção: Dimensões Críticas para MVPs** (logo após o Sumário Executivo)
+- Rate Limiting & Abuse Prevention
+- Redundância de Provider de IA (OpenRouter como fallback)
+- Analytics de Uso & Telemetria (PostHog/Plausible)
+- Feedback Loop do Usuário (👍/👎)
+- CMS/Admin Dashboard
+- Error Tracking em Produção (Sentry)
+- Core Web Vitals & Performance Budget
+
+### 2. **FASE 5 Completamente Reescrita**
+De "Atualização Contínua (1-2 semanas)" para **"Pipeline de Atualização Contínua com Perplexity Sonar (2-3 semanas)"**, incluindo:
+- Comparação detalhada: Sonar vs Scraping (e por que Sonar vence)
+- Arquitetura de 5 estágios (Descoberta → Deduplicação → Enriquecimento → Validação → Aprovação)
+- Health Monitoring paralelo (o mais importante e geralmente esquecido)
+- Estratégia tiered de modelos (sonar básico vs sonar-pro vs sonar-deep-research)
+- Estimativa de custos realista (~$4/mês para 300 ferramentas)
+- 4 armadilhas específicas do Sonar e suas mitigações
+- Frequência recomendada por fluxo
+- Checklist detalhado com 12 itens
+
+### 3. **Nova Seção: Circuit Breakers e Resilience Patterns**
+Adicionada em Escalabilidade (7.4), explicando como proteger o sistema de falhas em APIs externas.
+
+### 4. **Matriz de Prioridade Atualizada**
+Novas linhas adicionadas:
+- Redundância de provider (P0)
+- Error tracking (P1)
+- Feedback loop (P2)
+- Pipeline Sonar completo (P2)
+- Health monitoring (P2)
+- Admin dashboard (P3)
+- Circuit breakers (P3)
+- Performance budget (P3)
+
+### 5. **Checklist Final de Lançamento Expandido**
+Novas seções e itens:
+- Pipeline de Atualização (8 itens)
+- Performance (4 itens)
+- Detalhes específicos em itens existentes (ex: "Rate limiting ativo (10 req/min por IP)")
+
+### 6. **Apêndice A: Prompts Sonar**
+Três prompts prontos para usar:
+- **A.1** Prompt de Descoberta (sonar básico)
+- **A.2** Prompt de Enriquecimento (sonar-pro)
+- **A.3** Prompt de Health Monitor (sonar básico)
+
+### 7. **Notas Finais Atualizadas**
+- Adicionada a decisão pelo Perplexity Sonar como ponto forte
+- Adicionada falta de redundância como ponto de atenção
+- Atualizada a projeção de tempo: 6-8 semanas (era 4-6)
+- Adicionados benefícios do pipeline Sonar (custo, auditabilidade, resiliência, escalabilidade)
+
+---
+
+## 📊 Números do Documento Final
+
+- **~1.200 linhas** (era ~600)
+- **7 dimensões críticas** adicionadas
+- **6 fases** de implementação (0 a 6)
+- **5 estágios** no pipeline Sonar
+- **3 prompts** prontos para produção
+- **~$4/mês** de custo operacional estimado para o pipeline
+- **100+ itens** no checklist final
+
+---
+
+## 🎯 O Que Este Documento Agora Cobre
+
+✅ Auditoria técnica completa  
+✅ Análise de segurança e chaves API  
+✅ Avaliação de prompts e fluxo de dados  
+✅ SEO, marketing, usabilidade, escalabilidade  
+✅ Viabilidade comercial e monetização  
+✅ LGPD, transparência e questões legais  
+✅ Dimensões críticas frequentemente negligenciadas  
+✅ Arquitetura detalhada do pipeline de atualização  
+✅ Prompts prontos para Perplexity Sonar  
+✅ Estimativas de custo realistas  
+✅ Armadilhas e mitigações específicas  
+✅ Roadmap completo em 6 fases  
+✅ Checklist final de lançamento  
+
+---
+
+O documento agora é **verdadeiramente definitivo** — você tem tudo que precisa para implementar do estado atual até o lançamento em produção, com decisões estratégicas já tomadas (Sonar ao invés de scraping, redundância de provider, feedback loop, etc.).
+
+Próximo passo sugerido: começar pela **FASE 0 (Segurança)** — são apenas 1-2 dias e resolve os riscos mais críticos. Quer que eu já comece implementando algum item específico?
+
+### USER
+traga um esquema visual de como ficou documentado o fluxo de informações no app para se tornar confiável?
+
+Quero que a gente tenha um fluxo único e super inteligente, para garantir escalabilidade e confiabilidade 
+
+### ASSISTANT
+Perfeito! Vou criar um esquema visual completo que mostra como os fluxos se integram para garantir escalabilidade e confiabilidade. Baseado no que documentamos no mapa do tesouro e nas nossas discussões, aqui está o diagrama completo:
+
+---
+
+## 🎯 FLUXO UNIFICADO DO QUALAI — ARQUITETURA CONFIÁVEL E ESCALÁVEL
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                    USUÁRIO (Browser)                                          │
+│                                                                                              │
+│  ┌──────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │  Input: "Quero criar vídeos para YouTube gastando pouco"                              │  │
+│  │  Filtros: taskType="video", budget="free", experience="iniciante"                     │  │
+│  └──────────────────────────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              CAMADA 1: SEGURANÇA & RATE LIMITING                            │
+│                                                                                              │
+│  ┌────────────┐  ┌─────────────┐  ┌──────────────┐  ┌──────────────┐                       │
+│  │ Cloudflare │─▶│ Rate Limit  │─▶│   CAPTCHA    │─▶│  Sanitização │                       │
+│  │   (WAF)    │  │ 10 req/min  │  │  (se >5 req) │  │    Input     │                       │
+│  └────────────┘  └─────────────┘  └──────────────┘  └──────────────┘                       │
+│                                                                                              │
+│  ✅ Bloqueio de bots maliciosos                                                              │
+│  ✅ Proteção contra DDoS                                                                     │
+│  ✅ Prevenção de injeção de prompt                                                           │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              CAMADA 2: CACHE INTELIGENTE (Redis)                            │
+│                                                                                              │
+│  Query normalizada: "video youtube free iniciante"                                          │
+│                                                                                              │
+│  ┌─────────────────────────────────────────────────────────────────────────────────────┐   │
+│  │  if (cache.exists(query_hash)) {                                                     │   │
+│  │    return cache.get(query_hash)  ← ⚡ Resposta em <50ms                              │   │
+│  │  }                                                                                   │   │
+│  └─────────────────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                              │
+│  TTL: 24 horas | Invalidação: quando catálogo muda                                          │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+                                            │
+                                    (cache miss)
+                                            │
+                                            ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                         CAMADA 3: NORMALIZAÇÃO HÍBRIDA DE INTENT                            │
+│                                                                                              │
+│  ┌──────────────────────┐                                                                   │
+│  │ 1. Regras JSON       │  Match por keywords?                                             │
+│  │    (regras.json)     │  ┌─────────────────────────────────────────┐                    │
+│  └──────────────────────┘  │ "vídeo" + "youtube" → category: "video" │                    │
+│                            │ Confiança: 0.85 (>0.7) → usa regras     │                    │
+│                            └─────────────────────────────────────────┘                    │
+│                                      │                                                     │
+│                            (confiança < 0.7)                                                │
+│                                      │                                                     │
+│                                      ▼                                                     │
+│  ┌──────────────────────┐                                                                   │
+│  │ 2. Groq Llama 3 70B  │  Extrai: {category, budget, experience, features}              │
+│  │    (normalização)    │  Latência: ~200ms | Custo: $0.0001                              │
+│  └──────────────────────┘                                                                   │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                    CAMADA 4: MOTOR DE RECOMENDAÇÃO (Com Redundância)                        │
+│                                                                                              │
+│  ┌──────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │  Busca em tempo real na base local (Supabase)                                         │  │
+│  │  Query: SELECT * FROM tools WHERE category='video' AND pricing='free'                │  │
+│  │  Resultado: 12 ferramentas candidatas                                                 │  │
+│  └──────────────────────────────────────────────────────────────────────────────────────┘  │
+│                                            │                                               │
+│                                            ▼                                               │
+│  ┌──────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │  PROVIDER PRIMÁRIO: Google Gemini 2.0 Flash                                           │  │
+│  │  ┌────────────────────────────────────────────────────────────────────────────────┐  │  │
+│  │  │  System Prompt:                                                                │  │  │
+│  │  │  "Você é o QualAI... Aqui está nossa base curada: [12 ferramentas JSON]       │  │  │
+│  │  │   Selecione as 3 melhores considerando: [critérios do usuário]                 │  │  │
+│  │  │   Score >90 = match perfeito | 70-89 = bom com ressalvas                      │  │  │
+│  │  │   Valide URLs antes de recomendar."                                            │  │  │
+│  │  └────────────────────────────────────────────────────────────────────────────────┘  │  │
+│  │                                                                                       │  │
+│  │  Timeout: 8s | Retry: 2x | Custo: ~$0.0005 por request                                │  │
+│  └──────────────────────────────────────────────────────────────────────────────────────┘  │
+│                                            │                                               │
+│                              ┌─────────────┴─────────────┐                                │
+│                              │                           │                                │
+│                         (sucesso)                    (falha/timeout)                       │
+│                              │                           │                                │
+│                              │                           ▼                                │
+│                              │            ┌────────────────────────────────────────────┐   │
+│                              │            │  FALLBACK 1: Anthropic Claude 3.5 Sonnet   │   │
+│                              │            │  Via OpenRouter (multi-provider)           │   │
+│                              │            │  Timeout: 10s | Retry: 1x                  │   │
+│                              │            └────────────────────────────────────────────┘   │
+│                              │                           │                                │
+│                              │              ┌────────────┴────────────┐                  │
+│                              │              │                         │                  │
+│                              │         (sucesso)                 (falha)                 │
+│                              │              │                         │                  │
+│                              │              │                         ▼                  │
+│                              │              │            ┌────────────────────────────┐   │
+│                              │              │            │  FALLBACK 2: Base Local    │   │
+│                              │              │            │  (filtro heurístico)       │   │
+│                              │              │            │  Retorna top 3 por score   │   │
+│                              │              │            └────────────────────────────┘   │
+│                              │              │                         │                  │
+│                              └──────────────┴─────────────────────────┘                  │
+│                                             │                                            │
+└─────────────────────────────────────────────┼────────────────────────────────────────────┘
+                                              │
+                                              ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              CAMADA 5: VALIDAÇÃO & ENRIQUECIMENTO                           │
+│                                                                                              │
+│  ┌──────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │  Validação de Output (Zod Schema)                                                     │  │
+│  │  ✓ JSON válido?                                                                       │  │
+│  │  ✓ 3 ferramentas retornadas?                                                          │  │
+│  │  ✓ Todos os campos obrigatórios presentes? (name, link, description, score)          │  │
+│  │  ✓ URLs são válidas? (regex + HEAD request)                                           │  │
+│  │  ✓ Scores dentro do range 0-100?                                                      │  │
+│  └──────────────────────────────────────────────────────────────────────────────────────┘  │
+│                                            │                                               │
+│                                            ▼                                               │
+│  ┌──────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │  Enriquecimento com Citações (se disponível)                                          │  │
+│  │  - Adicionar "last_verified": timestamp atual                                         │  │
+│  │  - Adicionar "source": "base_local" | "gemini" | "perplexity"                         │  │
+│  │  - Se Perplexity foi usado: adicionar "citations": [urls]                             │  │
+│  └──────────────────────────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              CAMADA 6: PERSISTÊNCIA & ANALYTICS                             │
+│                                                                                              │
+│  ┌──────────────────────┐  ┌──────────────────────┐  ┌──────────────────────────────┐      │
+│  │  Supabase:           │  │  Redis:              │  │  PostHog Analytics:          │      │
+│  │  - search_runs       │  │  - cache.set()       │  │  - event: "search_performed" │      │
+│  │    (query, user_id)  │  │    TTL: 24h          │  │  - event: "tools_shown"      │      │
+│  │  - recommendations   │  │                      │  │    {tools: [ids]}            │      │
+│  │    (tool_ids, score) │  │                      │  │  - metadata: {query,         │      │
+│  │                      │  │                      │  │    response_time, provider}  │      │
+│  └──────────────────────┘  └──────────────────────┘  └──────────────────────────────┘      │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              RESPOSTA AO USUÁRIO (<2s total)                                │
+│                                                                                              │
+│  {                                                                                           │
+│    "recommendations": [                                                                      │
+│      {                                                                                       │
+│        "name": "InVideo AI",                                                                 │
+│        "link": "https://invideo.io",                                                         │
+│        "description": "Cria vídeos completos a partir de texto...",                         │
+│        "score": 92,                                                                          │
+│        "pricing": "Freemium (5 vídeos/mês grátis)",                                         │
+│        "pros": ["Fácil para iniciantes", "Templates prontos"],                              │
+│        "cons": ["Marca d'água no plano free"],                                              │
+│        "last_verified": "2026-05-24T10:30:00Z",                                             │
+│        "source": "gemini",                                                                   │
+│        "affiliate_link": "https://invideo.io/?ref=qualai"  ← 💰 Monetização               │
+│      },                                                                                      │
+│      ... (2 mais)                                                                            │
+│    ],                                                                                        │
+│    "cache_hit": false,                                                                       │
+│    "response_time_ms": 1847                                                                  │
+│  }                                                                                           │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+                                            │
+                                            ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              CAMADA 7: FEEDBACK LOOP (Pós-Interação)                        │
+│                                                                                              │
+│  Usuário clica em:  [👍 Útil]  ou  [👎 Não ajudou]                                         │
+│                                                                                              │
+│  ┌──────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │  POST /api/feedback                                                                   │  │
+│  │  {                                                                                    │  │
+│  │    "search_id": "abc123",                                                             │  │
+│  │    "tool_id": "invideo-ai",                                                           │  │
+│  │    "rating": "helpful" | "not_helpful",                                               │  │
+│  │    "comment": "Queria algo mais simples" (opcional)                                   │  │
+│  │  }                                                                                    │  │
+│  │                                                                                       │  │
+│  │  → Salva em Supabase: feedback table                                                  │  │
+│  │  → Envia evento PostHog: "feedback_given"                                             │  │
+│  │  → Se rating="not_helpful" e score>85, alerta no Sentry (possível overconfidence)    │  │
+│  └──────────────────────────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🔄 FLUXO DE ATUALIZAÇÃO CONTÍNUA (Pipeline Sonar — Diário)
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                         PIPELINE DE ATUALIZAÇÃO DO CATÁLOGO (n8n)                           │
+│                              Roda diariamente às 3 AM                                       │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────┐   ┌──────────────┐   ┌──────────────┐   ┌────────────┐   ┌──────────────┐
+│  ESTÁGIO 1  │   │  ESTÁGIO 2   │   │  ESTÁGIO 3   │   │ ESTÁGIO 4  │   │  ESTÁGIO 5   │
+│ DESCOBERTA  │──▶│ DEDUPLICACAO │──▶│ENRIQUECIMENTO│──▶│ VALIDACAO  │──▶│  APROVACAO   │
+│             │   │              │   │              │   │            │   │              │
+│ Perplexity  │   │  Embedding   │   │  Sonar Pro   │   │  Scoring   │   │   Humana     │
+│   Sonar     │   │  Similarity  │   │  Structured  │   │  0-100     │   │  Dashboard   │
+│  (básico)   │   │  (>0.85)     │   │              │   │            │   │              │
+└─────────────┘   └──────────────┘   └──────────────┘   └────────────┘   └──────────────┘
+       │                  │                  │                  │                  │
+       │                  │                  │                  │                  │
+       ▼                  ▼                  ▼                  ▼                  ▼
+┌─────────────┐   ┌──────────────┐   ┌──────────────┐   ┌────────────┐   ┌──────────────┐
+│ discovery_  │   │ Marca como   │   │ tools_       │   │ Score <50  │   │ /admin       │
+│ staging     │   │ duplicata    │   │ pending      │   │ → rejeita  │   │ dashboard    │
+│ (tabela)    │   │              │   │ (tabela)     │   │            │   │              │
+│             │   │              │   │              │   │ Score 50-  │   │ Botões:      │
+│ Fontes:     │   │              │   │ Campos:      │   │ 80 → fila  │   │ ✓ Aprovar    │
+│ - Product   │   │              │   │ - name       │   │ humana     │   │ ✗ Rejeitar   │
+│   Hunt API  │   │              │   │ - url        │   │            │   │ ✎ Editar     │
+│ - Google    │   │              │   │ - pricing    │   │ Score >80  │   │ ⤴ Mesclar    │
+│   News RSS  │   │              │   │ - features   │   │ → auto-    │   │              │
+│ - HN        │   │              │   │ - sources    │   │ aprova     │   │              │
+│ - Reddit    │   │              │   │ - citations  │   │ (flag p/   │   │              │
+│             │   │              │   │              │   │  revisão)  │   │              │
+└─────────────┘   └──────────────┘   └──────────────┘   └────────────┘   └──────────────┘
+                                                                                   │
+                                                                                   ▼
+                                                                          ┌──────────────┐
+                                                                          │  Atualiza    │
+                                                                          │  data.json   │
+                                                                          │  via PR Git  │
+                                                                          │  OU Supabase │
+                                                                          └──────────────┘
+                                                                                   │
+                                                                                   ▼
+                                                                          ┌──────────────┐
+                                                                          │  Invalida    │
+                                                                          │  cache Redis │
+                                                                          │  (TTL 24h)   │
+                                                                          └──────────────┘
+```
+
+---
+
+## 🏥 HEALTH MONITORING (Paralelo — Diário)
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                         MONITORAMENTO DE SAÚDE DAS FERRAMENTAS                              │
+│                              Roda diariamente às 4 AM                                       │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────────────────┐
+│  Para cada ferramenta ativa no catálogo (100+ ferramentas)                                │
+│                                                                                           │
+│  ┌────────────────┐  ┌────────────────┐  ┌────────────────┐  ┌────────────────┐         │
+│  │ 1. HTTP Check  │  │ 2. Sonar Busca │  │ 3. Comparação  │  │ 4. Decisão     │         │
+│  │                │  │                │  │                │  │                │         │
+│  │ HEAD request   │  │ "A ferramenta  │  │ Preço mudou?   │  │                │         │
+│  │ para URL       │  │ X foi          │  │ Features novas?│  │ healthy        │         │
+│  │ oficial        │  │ adquirida/     │  │ Mudou de nome? │  │ → mantém       │         │
+│  │                │  │ fechou nos     │  │                │  │                │         │
+│  │ Status 200?    │  │ últimos 30     │  │                │  │ warning        │         │
+│  │ Redirect?      │  │ dias?"         │  │                │  │ → flag revisao │         │
+│  │                │  │                │  │                │  │                │         │
+│  │                │  │                │  │                │  │ dead           │         │
+│  │                │  │                │  │                │  │ → desativa +   │         │
+│  │                │  │                │  │                │  │   notifica     │         │
+│  └────────────────┘  └────────────────┘  └────────────────┘  └────────────────┘         │
+│                                                                                           │
+│  Salva em: health_logs (tabela)                                                           │
+│  Notificações: Telegram/Slack se status != healthy                                        │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🔌 CIRCUIT BREAKERS & RESILIENCE PATTERNS
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              PADRÕES DE RESILIÊNCIA APLICADOS                               │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Gemini API:
+┌────────────┐     ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│   CLOSED   │────▶│    OPEN     │────▶│ HALF-OPEN   │────▶│   CLOSED    │
+│ (normal)   │     │ (falhas >3) │     │ (teste 1x)  │     │ (recuperado)│
+│            │     │             │     │             │     │             │
+│ Timeout: 8s│     │ Fallback:   │     │ Se ok:      │     │ Reset       │
+│ Retry: 2x  │     │ Claude      │     │ → closed    │     │ contador    │
+│            │     │             │     │             │     │             │
+│            │     │             │     │ Se falha:   │     │             │
+│            │     │             │     │ → open      │     │             │
+└────────────┘     └─────────────┘     └─────────────┘     └─────────────┘
+
+Perplexity Sonar (pipeline atualização):
+┌────────────┐     ┌─────────────┐     ┌─────────────┐
+│   CLOSED   │────▶│    OPEN     │────▶│  BACKOFF    │
+│ (normal)   │     │ (429/5xx)   │     │ (exponential)│
+│            │     │             │     │             │
+│ Rate:      │     │ Pausa:      │     │ 1s → 2s →   │
+│ 1 req/s    │     │ 1h          │     │ 4s → 8s     │
+│            │     │             │     │ → max 60s   │
+└────────────┘     └─────────────┘     └─────────────┘
+
+Supabase:
+- Retry com backoff exponencial para writes
+- Fallback para base local (data.json) se DB offline
+- Connection pooling (pgBouncer) para evitar exaustão
+```
+
+---
+
+## 📊 MÉTRICAS DE CONFIABILIDADE (SLAs Internos)
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              O QUE MONITORAMOS                                              │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Disponibilidade:
+  ✓ Uptime do endpoint /api/search > 99.5%
+  ✓ Tempo médio de resposta < 2s
+  ✓ P95 de resposta < 4s
+  ✓ Taxa de erro < 1%
+
+Qualidade:
+  ✓ % de buscas com 3 ferramentas retornadas > 95%
+  ✓ % de URLs válidas nas recomendações > 99%
+  ✓ Score médio de feedback (👍 vs 👎) > 80%
+  ✓ % de cache hit > 30% (indica queries repetidas)
+
+Custo:
+  ✓ Custo diário Gemini < $5
+  ✓ Custo diário Perplexity < $1
+  ✓ Custo mensal total infraestrutura < $50
+
+Pipeline:
+  ✓ Novas ferramentas descobertas/dia: 5-20
+  ✓ Taxa de aprovação humana: 60-80%
+  ✓ Tempo médio de aprovação: < 24h
+  ✓ % de ferramentas com health check "healthy" > 95%
+```
+
+---
+
+## 🎯 FLUXO UNIFICADO — VISÃO HOLÍSTICA
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              QUALAI — ECOSSISTEMA COMPLETO                                  │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+                              ┌──────────────────┐
+                              │     USUÁRIO      │
+                              └────────┬─────────┘
+                                       │
+                    ┌──────────────────┴──────────────────┐
+                    │                                     │
+                    ▼                                     ▼
+         ┌──────────────────┐                  ┌──────────────────┐
+         │   BUSCA (input)  │                  │   FEEDBACK       │
+         │                  │                  │   (pós-busca)    │
+         └────────┬─────────┘                  └────────┬─────────┘
+                  │                                     │
+                  ▼                                     ▼
+    ┌─────────────────────────────┐       ┌─────────────────────────────┐
+    │  SEGURANÇA & RATE LIMITING  │       │  Supabase: feedback table   │
+    │  CACHE (Redis)              │       │  PostHog: analytics         │
+    │  NORMALIZAÇÃO (regras/Groq) │       │  Sentry: alertas            │
+    │  MOTOR (Gemini + fallbacks) │       │                             │
+    │  VALIDAÇÃO (Zod)            │       │  ┌───────────────────────┐  │
+    │  ANALYTICS (PostHog)        │       │  │ Melhora prompts       │  │
+    │                             │       │  │ Ajusta ranking        │  │
+    │  ┌───────────────────────┐  │       │  │ Detecta gaps          │  │
+    │  │ Supabase: search_runs │  │       │  └───────────────────────┘  │
+    │  │ Redis: cache          │  │       │                             │
+    │  │ PostHog: events       │  │       └─────────────────────────────┘
+    │  └───────────────────────┘  │
+    └─────────────┬───────────────┘
+                  │
+                  ▼
+    ┌─────────────────────────────┐
+    │  RESPOSTA AO USUÁRIO        │
+    │  (3 ferramentas + links)    │
+    │  (affiliate links = 💰)     │
+    └─────────────────────────────┘
+
+                    ┌──────────────────┐
+                    │   CATÁLOGO       │
+                    │   (Supabase)     │
+                    └────────┬─────────┘
+                             │
+              ┌──────────────┴──────────────┐
+              │                             │
+              ▼                             ▼
+   ┌──────────────────────┐      ┌──────────────────────┐
+   │  PIPELINE SONAR      │      │  HEALTH MONITORING   │
+   │  (descoberta diária) │      │  (verificação diária)│
+   │                      │      │                      │
+   │  5 estágios:         │      │  Para cada ferramenta:│
+   │  1. Descoberta       │      │  - HTTP alive?       │
+   │  2. Deduplicação     │      │  - Preço mudou?      │
+   │  3. Enriquecimento   │      │  - Fechou?           │
+   │  4. Validação        │      │  - Pivotou?          │
+   │  5. Aprovação        │      │                      │
+   │                      │      │  Status:             │
+   │  Fontes:             │      │  ✓ healthy           │
+   │  - Product Hunt API  │      │  ⚠ warning           │
+   │  - Sonar (Perplexity)│      │  ✗ dead              │
+   │  - RSS feeds         │      │                      │
+   └──────────┬───────────┘      └──────────┬───────────┘
+              │                             │
+              └──────────────┬──────────────┘
+                             │
+                             ▼
+                  ┌──────────────────────┐
+                  │  ATUALIZA CATÁLOGO   │
+                  │  Invalida cache      │
+                  │  Notifica admin      │
+                  └──────────────────────┘
+```
+
+---
+
+## 🎯 POR QUE ESTE FLUXO É CONFIÁVEL E ESCALÁVEL
+
+### **Confiabilidade:**
+1. **Redundância em todas as camadas críticas** (3 providers de IA, fallback local)
+2. **Circuit breakers** previnem cascatas de falha
+3. **Validação rigorosa** em input e output (Zod schemas)
+4. **Health monitoring** detecta problemas antes dos usuários
+5. **Cache inteligente** reduz carga e melhora latência
+6. **Feedback loop** melhora continuamente a qualidade
+
+### **Escalabilidade:**
+1. **Cache Redis** absorve 30%+ das queries repetidas
+2. **Normalização híbrida** (regras > Groq) reduz custos de LLM
+3. **Pipeline assíncrono** (n8n) não bloqueia o endpoint principal
+4. **Supabase** escala automaticamente (PostgreSQL gerenciado)
+5. **Arquitetura stateless** permite horizontal scaling do Express
+6. **Separação de concerns** (busca vs atualização vs health)
+
+### **Custo-Efetividade:**
+- **Gemini Flash**: $0.0005/request (barato e rápido)
+- **Cache**: $0 (Redis self-hosted ou Upstash free tier)
+- **Sonar pipeline**: ~$4/mês para 300 ferramentas
+- **Infraestrutura total**: <$50/mês até 10K usuários/mês
+
+---
+
+Este é o fluxo documentado que garante que o QualAI seja **confiável** (nunca retorna resposta quebrada), **escalável** (suporta de 100 a 100K usuários sem reengenharia), e **inteligente** (aprende continuamente com feedback e se atualiza automaticamente).
+
+Quer que eu aprofunde alguma camada específica ou comece a implementar alguma delas?
+
+### USER
+Peço desculpas por como eu montei meu prompt na última mensagem. Eu disse fluxo único, mas eu não me referia a "ter somente um". Mas sim termos algo único no sentido de um fluxo valioso e "autoral", não necessariamente 1 só. 
+
+Assim sendo, sua resposta fica igual? Me conta aí
+
+### ASSISTANT
+Excelente reflexão — e muda completamente a perspectiva! Você está certo: "único" no sentido de **autoral e diferenciado**, não apenas "um fluxo só". A resposta anterior estava focada em *como funciona tecnicamente*, mas não em *o que torna o QualAI especial no mercado*.
+
+Vou reposicionar tudo agora, mostrando **o que torna o QualAI autoral** e como o fluxo técnico que desenhamos suporta essa diferenciação.
+
+---
+
+## 🎯 O QUE TORNA O QUALAI "AUTORAL" NO MERCADO
+
+### **O Problema do Mercado Atual**
+
+| Tipo de Produto | Exemplos | Problema Fundamental |
+|-----------------|----------|---------------------|
+| **Agregadores estáticos** | FutureTools, There's an AI for That | Listas enormes (2000+ ferramentas), sem curadoria, sem contexto. Usuário fica paralisado. |
+| **Comparadores genéricos** | G2, Capterra | Reviews superficiais, não entendem necessidade específica. "É bom" não responde "É bom PARA MIM?" |
+| **Chatbots genéricos** | ChatGPT, Claude | Alucinam ferramentas que não existem, não têm base curada, não validam URLs. |
+| **Recomendadores básicos** | Vários indie hackers | Usam LLM + busca genérica, sem feedback loop, sem atualização contínua. |
+
+### **A Proposta Autoral do QualAI**
+
+O QualAI não é mais um agregador. É um **curador inteligente que aprende**.
+
+---
+
+## 🧬 OS 7 PILARES DA AUTORALIDADE DO QUALAI
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              O QUE TORNA O QUALAI ÚNICO                                     │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+1. 🎯 MATCHING BASEADO EM RESULTADO, NÃO EM FERRAMENTA
+   ┌─────────────────────────────────────────────────────────────────────────────────────┐
+   │  Outros: "Você quer ferramenta de vídeo?" → Lista 50 opções                         │
+   │  QualAI: "Você quer criar vídeos para YouTube gastando pouco?" → 3 opções ideais   │
+   │                                                                                     │
+   │  O usuário descreve o RESULTADO desejado, não a categoria da ferramenta.            │
+   │  Isso é fundamental: pessoas não querem "ferramentas", querem resolver problemas.   │
+   └─────────────────────────────────────────────────────────────────────────────────────┘
+
+2. 🔍 CURADORIA HUMANA + ATUALIZAÇÃO AUTOMÁTICA
+   ┌─────────────────────────────────────────────────────────────────────────────────────┐
+   │  Outros: 2000+ ferramentas, muitas mortas, duplicadas ou ruins                      │
+   │  QualAI: 100-300 ferramentas verificadas, testadas, com pricing atualizado          │
+   │                                                                                     │
+   │  Base pequena mas confiável > base gigante mas poluída.                             │
+   │  Pipeline Sonar garante que a base nunca fica desatualizada.                        │
+   └─────────────────────────────────────────────────────────────────────────────────────┘
+
+3. 🧠 COMPARAÇÃO CONTEXTUAL ("POR QUE ESTA E NÃO AQUELA?")
+   ┌─────────────────────────────────────────────────────────────────────────────────────┐
+   │  Outros: "InVideo AI: ⭐4.5 | Runway: ⭐4.3" → Qual escolher?                      │
+   │  QualAI: "InVideo AI é melhor PARA VOCÊ porque:                                     │
+   │           - Tem plano free que atende seu orçamento                                 │
+   │           - É mais simples para iniciantes (seu nível)                              │
+   │           - Tem templates prontos de YouTube (seu caso de uso)                      │
+   │           Runway é mais poderoso, mas overkill para o que você precisa."            │
+   │                                                                                     │
+   │  Cada recomendação vem com justificativa personalizada.                             │
+   └─────────────────────────────────────────────────────────────────────────────────────┘
+
+4. 🔄 LEARNING LOOP COM FEEDBACK REAL
+   ┌─────────────────────────────────────────────────────────────────────────────────────┐
+   │  Outros: Sistema estático, não aprende                                              │
+   │  QualAI: Cada 👍/👎 ajusta o ranking futuro                                         │
+   │                                                                                     │
+   │  - Ferramenta com muitos 👎 cai no ranking                                          │
+   │  - Ferramenta com muitos 👍 sobe                                                    │
+   │  - Padrões de feedback melhoram os prompts do Gemini                                │
+   │  - Usuários que dão feedback recebem recomendações melhores                         │
+   │                                                                                     │
+   │  O sistema fica mais inteligente com o tempo, não pior.                             │
+   └─────────────────────────────────────────────────────────────────────────────────────┘
+
+5. 🌍 CONTEXTO BRASILEIRO REAL
+   ┌─────────────────────────────────────────────────────────────────────────────────────┐
+   │  Outros: Conteúdo em inglês, pricing em USD, sem considerar realidade BR            │
+   │  QualAI:                                                                          │
+   │  - Descrições em PT-BR natural (não tradução robótica)                             │
+   │  - Pricing convertido para BRL com IOF                                             │
+   │  - Destaca ferramentas que aceitam cartão nacional                                 │
+   │  - Menciona alternativas gratuitas quando pagas são inacessíveis                   │
+   │  - Entende gírias e contextos culturais brasileiros                                │
+   │                                                                                     │
+   │  Feito POR brasileiros PARA brasileiros.                                            │
+   └─────────────────────────────────────────────────────────────────────────────────────┘
+
+6. 🔎 TRANSPARÊNCIA RADICAL
+   ┌─────────────────────────────────────────────────────────────────────────────────────┐
+   │  Outros: "Confie em nós, estas são as melhores"                                     │
+   │  QualAI:                                                                            │
+   │  - "Verificamos esta ferramenta em 24/05/2026" (data explícita)                    │
+   │  - "Fontes: Product Hunt, site oficial, TechCrunch" (citações)                     │
+   │  - "Limitações conhecidas: marca d'água no free, sem exportação 4K" (honestidade)  │
+   │  - "Esta recomendação foi gerada por IA e pode conter erros" (disclaimer)          │
+   │                                                                                     │
+   │  Transparência constrói confiança. Confiança gera retenção.                         │
+   └─────────────────────────────────────────────────────────────────────────────────────┘
+
+7. 📈 PERSONALIZAÇÃO PROGRESSIVA
+   ┌─────────────────────────────────────────────────────────────────────────────────────┐
+   │  Outros: Toda busca é do zero, não lembra de você                                   │
+   │  QualAI (futuro):                                                                 │
+   │  - "Você geralmente busca ferramentas de vídeo. Quer ver novidades?"              │
+   │  - "Você prefere ferramentas free. Mostrando opções pagas? Só se forem essenciais" │
+   │  - "Você é iniciante. Ferramentas avançadas ficam no final"                        │
+   │                                                                                     │
+   │  O sistema aprende suas preferências ao longo do tempo.                             │
+   └─────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🏗️ COMO O FLUXO TÉCNICO SUPORTA A AUTORALIDADE
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              FLUXO UNIFICADO — COM AUTORALIDADE                             │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+                              ┌──────────────────┐
+                              │     USUÁRIO      │
+                              │                  │
+                              │ "Quero criar     │
+                              │  vídeos para     │
+                              │  YouTube         │
+                              │  gastando pouco" │
+                              └────────┬─────────┘
+                                       │
+                    ┌──────────────────┴──────────────────┐
+                    │                                     │
+                    ▼                                     ▼
+         ┌──────────────────┐                  ┌──────────────────┐
+         │   BUSCA          │                  │   FEEDBACK       │
+         │                  │                  │                  │
+         │ Input: resultado │                  │ 👍/👎 + comentário│
+         │ desejado (não    │                  │                  │
+         │ categoria)       │                  │ "Queria algo     │
+         │                  │                  │  mais simples"   │
+         └────────┬─────────┘                  └────────┬─────────┘
+                  │                                     │
+                  ▼                                     ▼
+    ┌─────────────────────────────┐       ┌─────────────────────────────┐
+    │  1. ENTENDIMENTO PROFUNDO   │       │  Supabase: feedback table   │
+    │     (Groq normaliza intent) │       │                             │
+    │                             │       │  ┌───────────────────────┐  │
+    │  Extrai:                    │       │  │ Aprendizado:          │  │
+    │  - category: "video"        │       │  │ - Ajusta prompts      │  │
+    │  - goal: "YouTube"          │       │  │ - Detecta padrões     │  │
+    │  - budget: "free"           │       │  │ - Melhora ranking     │  │
+    │  - experience: "iniciante"  │       │  │ - Identifica gaps     │  │
+    │  - context: "BR"            │       │  └───────────────────────┘  │
+    │                             │       │                             │
+    │  🔑 AUTORALIDADE:          │       │  🔑 AUTORALIDADE:          │
+    │  Não pergunta "qual        │       │  Sistema aprende com       │
+    │  ferramenta", pergunta     │       │  feedback real de          │
+    │  "qual resultado".         │       │  usuários reais.           │
+    └─────────────┬───────────────┘       └─────────────────────────────┘
+                  │
+                  ▼
+    ┌─────────────────────────────┐
+    │  2. BUSCA CONTEXTUAL        │
+    │     (Supabase + filtros)    │
+    │                             │
+    │  Query:                     │
+    │  WHERE category='video'     │
+    │    AND (pricing='free'      │
+    │         OR free_tier IS NOT │
+    │            NULL)            │
+    │    AND difficulty_level IN  │
+    │        ('iniciante',        │
+    │         'intermediário')    │
+    │                             │
+    │  🔑 AUTORALIDADE:          │
+    │  Busca não é genérica,     │
+    │  é filtrada pelo contexto  │
+    │  do usuário.               │
+    └─────────────┬───────────────┘
+                  │
+                  ▼
+    ┌─────────────────────────────┐
+    │  3. RANKING INTELIGENTE     │
+    │     (Gemini + feedback)     │
+    │                             │
+    │  System Prompt:             │
+    │  "Você é o QualAI, um      │
+    │   curador brasileiro de    │
+    │   ferramentas de IA.       │
+    │                             │
+    │   Base curada: [12 tools]  │
+    │   Histórico de feedback:   │
+    │   - InVideo: 92% 👍        │
+    │   - Runway: 78% 👍         │
+    │                             │
+    │   Usuário: iniciante,      │
+    │   quer YouTube, free.      │
+    │                             │
+    │   Para CADA recomendação,  │
+    │   explique:                │
+    │   1. Por que é boa PARA    │
+    │      ESTE usuário          │
+    │   2. Limitações conhecidas │
+    │   3. Alternativa se esta   │
+    │      não servir            │
+    │                             │
+    │   Seja honesto. Se nenhuma │
+    │   ferramenta serve, diga." │
+    │                             │
+    │  🔑 AUTORALIDADE:          │
+    │  - Justificativa           │
+    │    personalizada           │
+    │  - Honestidade sobre       │
+    │    limitações              │
+    │  - Usa feedback real no    │
+    │    ranking                 │
+    │  - Contexto brasileiro     │
+    │    (PT-BR, BRL, cultura)   │
+    └─────────────┬───────────────┘
+                  │
+                  ▼
+    ┌─────────────────────────────┐
+    │  4. VALIDAÇÃO &             │
+    │     ENRIQUECIMENTO          │
+    │                             │
+    │  Adiciona:                  │
+    │  - last_verified: timestamp │
+    │  - sources: [citações]      │
+    │  - pricing_brl: convertido  │
+    │  - accepts_br_card: bool    │
+    │                             │
+    │  🔑 AUTORALIDADE:          │
+    │  Transparência radical:    │
+    │  usuário vê quando foi     │
+    │  verificado, de onde veio  │
+    │  a info, preço em BRL.     │
+    └─────────────┬───────────────┘
+                  │
+                  ▼
+    ┌─────────────────────────────┐
+    │  RESPOSTA AO USUÁRIO        │
+    │                             │
+    │  {                          │
+    │    "recommendations": [     │
+    │      {                      │
+    │        "name": "InVideo AI",│
+    │        "why_for_you":       │
+    │          "Perfeito para     │
+    │           iniciantes no     │
+    │           YouTube. Tem      │
+    │           plano free com    │
+    │           5 vídeos/mês,     │
+    │           templates prontos │
+    │           e aceita cartão   │
+    │           nacional.",       │
+    │        "limitations":       │
+    │          "Marca d'água no   │
+    │           plano free. Não   │
+    │           exporta em 4K.",  │
+    │        "alternative_if":    │
+    │          "Se precisar de    │
+    │           4K, veja Runway   │
+    │           (mas é pago).",   │
+    │        "score": 92,         │
+    │        "last_verified":     │
+    │          "24/05/2026",      │
+    │        "sources": [         │
+    │          "Product Hunt",    │
+    │          "site oficial"     │
+    │        ],                   │
+    │        "pricing_brl":       │
+    │          "R$ 0 (free tier)" │
+    │      },                     │
+    │      ... (2 mais)           │
+    │    ],                       │
+    │    "disclaimer":            │
+    │      "Esta recomendação foi │
+    │       gerada por IA com     │
+    │       base em dados         │
+    │       verificados. Sempre   │
+    │       teste antes de        │
+    │       decidir."             │
+    │  }                          │
+    │                             │
+    │  🔑 AUTORALIDADE:          │
+    │  Não é só "ferramenta X",  │
+    │  é "ferramenta X PARA VOCÊ │
+    │  PORQUE...".               │
+    └─────────────────────────────┘
+```
+
+---
+
+## 🔄 PIPELINE SONAR — ATUALIZAÇÃO COM AUTORALIDADE
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                         PIPELINE DE ATUALIZAÇÃO — COM CURADORIA                             │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────┐   ┌──────────────┐   ┌──────────────┐   ┌────────────┐   ┌──────────────┐
+│  DESCOBERTA │──▶│ DEDUPLICACAO │──▶│ENRIQUECIMENTO│──▶│ VALIDACAO  │──▶│  APROVACAO   │
+│             │   │              │   │              │   │            │   │              │
+│ Perplexity  │   │  Embedding   │   │  Sonar Pro + │   │  Scoring + │   │   Humana +   │
+│   Sonar     │   │  similarity  │   │  contexto BR │   │  feedback  │   │   critérios  │
+│             │   │              │   │              │   │  histórico │   │   autorais   │
+└─────────────┘   └──────────────┘   └──────────────┘   └────────────┘   └──────────────┘
+       │                  │                  │                  │                  │
+       │                  │                  │                  │                  │
+       ▼                  ▼                  ▼                  ▼                  ▼
+┌─────────────┐   ┌──────────────┐   ┌──────────────┐   ┌────────────┐   ┌──────────────┐
+│ discovery_  │   │ Marca como   │   │ Enriched com:│   │ Score 0-   │   │ Dashboard    │
+│ staging     │   │ duplicata se │   │              │   │ 100:       │   │ mostra:      │
+│             │   │ similaridade │   │ - pricing    │   │            │   │              │
+│ Fontes:     │   │ > 0.85       │   │   em BRL     │   │ - Score    │   │ - Por que    │
+│ - Product   │   │              │   │ - aceita     │   │   baseado  │   │   esta       │
+│   Hunt API  │   │ 🔑 AUTORALI- │   │   cartão BR? │   │   em       │   │   ferramenta │
+│ - Google    │   │ DADE:       │   │ - descrição  │   │   feedback │   │   é boa?     │
+│   News RSS  │   │ Não polui a  │   │   em PT-BR   │   │   real     │   │ - Comparação │
+│ - HN        │   │ base com     │   │   natural    │   │ - Histórico│   │   com        │
+│ - Reddit    │   │ ferramentas  │   │ - trust      │   │   de       │   │   similares  │
+│             │   │ redundantes. │   │   signals    │   │   👍/👎    │   │ - Feedback   │
+│             │   │              │   │   (GitHub,   │   │ - Trust    │   │   de usuários│
+│             │   │              │   │   PH, etc)   │   │   signals  │   │   similares  │
+│             │   │              │   │              │   │            │   │              │
+│             │   │              │   │ 🔑 AUTORALI- │   │ 🔑 AUTORALI-│  │ 🔑 AUTORALI- │
+│             │   │              │   │ DADE:       │   │ DADE:      │   │ DADE:        │
+│             │   │              │   │ Enriquecimento│  │ Ranking    │   │ Curadoria    │
+│             │   │              │   │ contextualizado│ │ baseado em │   │ humana       │
+│             │   │              │   │ para BR.     │   │ dados      │   │ garante      │
+│             │   │              │   │              │   │ reais, não │   │ qualidade.   │
+│             │   │              │   │              │   │ opiniões   │   │              │
+│             │   │              │   │              │   │ arbitrárias│   │              │
+└─────────────┘   └──────────────┘   └──────────────┘   └────────────┘   └──────────────┘
+                                                                                   │
+                                                                                   ▼
+                                                                          ┌──────────────┐
+                                                                          │  Atualiza    │
+                                                                          │  catálogo    │
+                                                                          │              │
+                                                                          │  🔑 AUTORALI-│
+                                                                          │  DADE:      │
+                                                                          │  Base sempre │
+                                                                          │  atualizada  │
+                                                                          │  sem esforço │
+                                                                          │  manual.     │
+                                                                          └──────────────┘
+```
+
+---
+
+## 🎯 O QUE TORNA O QUALAI "ÚNICO" — RESUMO
+
+| Pilar | Outros Fazem? | QualAI Faz | Diferencial |
+|-------|---------------|------------|-------------|
+| **Matching baseado em resultado** | ❌ Não | ✅ Sim | Usuário descreve problema, não solução |
+| **Curadoria + atualização automática** | ❌ Ou um ou outro | ✅ Ambos | Base pequena mas confiável e sempre atual |
+| **Comparação contextual** | ❌ Reviews genéricos | ✅ "Por que PARA VOCÊ" | Justificativa personalizada |
+| **Learning loop com feedback** | ❌ Sistema estático | ✅ Aprende com 👍/👎 | Fica melhor com o tempo |
+| **Contexto brasileiro real** | ❌ Conteúdo em inglês | ✅ PT-BR, BRL, cultura BR | Feito POR brasileiros PARA brasileiros |
+| **Transparência radical** | ❌ "Confie em nós" | ✅ Fontes, datas, limitações | Constrói confiança |
+| **Personalização progressiva** | ❌ Toda busca é do zero | ✅ Aprende preferências | Experiência fica melhor com uso |
+
+---
+
+## 💡 ELEMENTOS ADICIONAIS PARA REFORÇAR A AUTORALIDADE
+
+### **1. "Modo Curador" (Feature Premium)**
+```
+Usuário pode ver "como o QualAI pensou":
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│  🔍 Modo Curador — Como chegamos a esta recomendação                                        │
+│                                                                                              │
+│  1. Seu input: "Quero criar vídeos para YouTube gastando pouco"                            │
+│  2. Entendemos: category=video, goal=YouTube, budget=free, experience=iniciante            │
+│  3. Buscamos: 12 ferramentas que atendem esses critérios                                   │
+│  4. Ranking (com base em feedback de 847 usuários):                                        │
+│     - InVideo AI: 92% 👍 (423 votos) → #1 recomendado                                     │
+│     - Runway: 78% 👍 (234 votos) → poderoso mas caro para seu caso                        │
+│     - Pictory: 85% 👍 (156 votos) → bom mas menos intuitivo                               │
+│  5. Escolhemos InVideo AI porque:                                                          │
+│     - Tem plano free (atende budget)                                                      │
+│     - É simples (atende experience)                                                       │
+│     - Tem templates YouTube (atende goal)                                                 │
+│  6. Verificamos em: 24/05/2026 às 10:30                                                   │
+│  7. Fontes: Product Hunt, site oficial, TechCrunch                                         │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Isso é TRANSPARÊNCIA RADICAL — nenhum concorrente faz isso.
+```
+
+### **2. "Comparador Inteligente" (Feature Core)**
+```
+Quando o usuário vê 3 recomendações, pode clicar em "Comparar":
+
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│  Comparando: InVideo AI vs Runway vs Pictory                                                │
+│                                                                                              │
+│  Para VOCÊ (iniciante, YouTube, free):                                                      │
+│  ┌─────────────────┬──────────────┬──────────────┬──────────────┐                          │
+│  │ Critério        │ InVideo AI   │ Runway       │ Pictory      │                          │
+│  ├─────────────────┼──────────────┼──────────────┼──────────────┤                          │
+│  │ Preço           │ ✅ Free      │ ❌ $12/mês   │ ✅ Free      │                          │
+│  │ Simplicidade    │ ✅ Fácil     │ ❌ Complexo  │ ⚠️ Médio     │                          │
+│  │ Templates YT    │ ✅ Sim       │ ❌ Não       │ ✅ Sim       │                          │
+│  │ Marca d'água    │ ⚠️ Sim       │ ❌ Não       │ ❌ Não       │                          │
+│  │ Exportação 4K   │ ❌ Não       │ ✅ Sim       │ ❌ Não       │                          │
+│  │ Feedback users  │ 92% 👍       │ 78% 👍       │ 85% 👍       │                          │
+│  └─────────────────┴──────────────┴──────────────┴──────────────┘                          │
+│                                                                                              │
+│  🏆 Recomendado para você: InVideo AI                                                       │
+│  Razão: Atende todos os seus critérios prioritários (free + simples + templates YT).       │
+│                                                                                              │
+│  Se você precisasse de 4K ou edição avançada, Runway seria melhor (mas é pago).           │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### **3. "Alertas de Novidades" (Feature de Retenção)**
+```
+Usuário pode se inscrever para receber alertas:
+
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│  📧 Alertas do QualAI                                                                        │
+│                                                                                              │
+│  Você se interessou por ferramentas de vídeo.                                               │
+│                                                                                              │
+│  🆕 Novidade detectada hoje:                                                                │
+│  "CapCut Desktop AI" — Editor de vídeo com IA, plano free generoso, lançado há 3 dias.      │
+│                                                                                              │
+│  Por que pode te interessar:                                                                │
+│  - É free (como você prefere)                                                               │
+│  - Tem templates de YouTube                                                                 │
+│  - É simples para iniciantes                                                                │
+│  - Aceita cartão nacional                                                                   │
+│                                                                                              │
+│  Ver detalhes → [Botão]                                                                     │
+│  Não me interessou → [Botão] (ajusta preferências futuras)                                 │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 📊 MÉTRICAS DE SUCESSO (ALÉM DE TÉCNICAS)
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                              COMO MEDIR SE O QUALAI ESTÁ SENDO "AUTORAL"                    │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Métricas de Confiança:
+  ✓ % de usuários que clicam em "Modo Curador" > 20% (transparência importa)
+  ✓ % de usuários que usam "Comparador Inteligente" > 30% (decisão informada)
+  ✓ Taxa de retorno (usuários que voltam em 7 dias) > 40% (confiança construída)
+  ✓ NPS (Net Promoter Score) > 50 (recomendam para amigos)
+
+Métricas de Aprendizado:
+  ✓ % de buscas com feedback (👍/👎) > 15% (usuários engajados)
+  ✓ Melhoria no score médio de feedback ao longo do tempo (sistema aprendendo)
+  ✓ Redução em "nenhuma ferramenta encontrada" (catálogo melhorando)
+
+Métricas de Contexto BR:
+  ✓ % de usuários que mantêm idioma PT-BR > 90% (não precisam de EN)
+  ✓ Menções a "preço em reais" ou "cartão nacional" em feedbacks > 10% (importa)
+  ✓ Taxa de conversão (clique em "Acessar IA") > 25% (recomendações relevantes)
+
+Métricas de Curadoria:
+  ✓ % de ferramentas aprovadas no pipeline Sonar: 60-80% (curadoria funciona)
+  ✓ % de ferramentas com health "healthy" > 95% (base confiável)
+  ✓ Tempo médio entre descoberta e aprovação < 24h (atualização rápida)
+```
+
+---
+
+## 🎯 CONCLUSÃO: O QUE TORNA O QUALAI ÚNICO
+
+O QualAI não é mais um agregador de ferramentas de IA. É um **curador inteligente que aprende**, com 7 pilares autorais:
+
+1. **Matching baseado em resultado** (não em categoria)
+2. **Curadoria humana + atualização automática** (base pequena mas confiável)
+3. **Comparação contextual** ("por que PARA VOCÊ")
+4. **Learning loop com feedback** (fica melhor com o tempo)
+5. **Contexto brasileiro real** (PT-BR, BRL, cultura BR)
+6. **Transparência radical** (fontes, datas, limitações)
+7. **Personalização progressiva** (aprende preferências)
+
+O fluxo técnico que desenhamos (cache, redundância, circuit breakers, pipeline Sonar) **suporta** essa autoralidade, mas não **é** a autoralidade. A autoralidade está em **como o QualAI pensa e se comunica** com o usuário.
+
+---
+
+Quer que eu atualize o **MAPA_DO_TESOURO_MVP.md** com essa nova camada de "Autoralidade"? Ou prefere que eu comece a implementar alguma dessas features autorais (como o "Modo Curador" ou o "Comparador Inteligente")?
